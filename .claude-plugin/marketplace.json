@@ -1,11 +1,12 @@
 {
   "name": "figma-to-web-marketplace",
+  "description": "Figma to Laravel Blade, verified pixel by pixel.",
   "owner": { "name": "FarooqProProgrammer" },
   "plugins": [
     {
       "name": "figma-to-web",
       "source": "./",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "description": "Build Laravel Blade screens with plain CSS, Tailwind CSS, or Bootstrap from Figma frames, extract section node stylings to JSON, then measure and pixel-diff them against the design at every breakpoint."
     }
   ]

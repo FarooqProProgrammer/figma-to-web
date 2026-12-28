@@ -9,10 +9,10 @@
 This workspace implements **Figma to Web**: turning Figma frames into production Laravel Blade screens with plain, semantic CSS. Every property must match the Figma design to within **one pixel** at each breakpoint frame's width, verified by automated headless Chrome measurements and pixel-diff testing.
 
 - **Stack**: Laravel + Blade, semantic HTML5, CSS (Tailwind CSS if configured, Bootstrap, or custom CSS), vanilla JS (only when interactivity requires it). **Tailwind CSS is NOT mandatory** — use Tailwind CSS if configured in the project, or use custom CSS / Bootstrap based on project setup.
-- **Skill Definition**: [`skills/figma-to-laravel/SKILL.md`](file:///d:/ai%20agent/figma-to-web/skills/figma-to-laravel/SKILL.md)
-- **Pixel-Perfect Verification**: [`pixel-perfect-ui`](file:///d:/ai%20agent/figma-to-web/.agents/skills/pixel-perfect-ui/SKILL.md) (autonomous iterative visual comparison and precision auditing)
-- **Responsive Architecture**: [`responsive-design`](file:///d:/ai%20agent/figma-to-web/.agents/skills/responsive-design/SKILL.md) (fluid typography, container queries, and mobile-first scaling between Figma frames)
-- **CSS Translation Reference**: [`skills/figma-to-laravel/references/figma-to-css.md`](file:///d:/ai%20agent/figma-to-web/skills/figma-to-laravel/references/figma-to-css.md)
+- **Skill Definition**: [`skills/figma-to-laravel/SKILL.md`](skills/figma-to-laravel/SKILL.md)
+- **Pixel-Perfect Verification**: [`pixel-perfect-ui`](.agents/skills/pixel-perfect-ui/SKILL.md) (the measure, diff and fix loop)
+- **Responsive Architecture**: [`responsive-design`](.agents/skills/responsive-design/SKILL.md) (fluid typography, container queries, and scaling between Figma frames; the project is desktop-first)
+- **CSS Translation Reference**: [`skills/figma-to-laravel/references/figma-to-css.md`](skills/figma-to-laravel/references/figma-to-css.md)
 
 ---
 
@@ -45,9 +45,9 @@ When tasked with building or updating a screen:
   - Bound design tokens.
 - Use the **Figwright MCP server** (`@figwright/mcp`, local WebSocket on `127.0.0.1:3055` connected to the Figwright plugin in the Figma desktop app).
 - **Read-Only Guardrail**: Only invoke read tools (`get_design_context`, `token_map`, `component_map`, `icon_map`, `get_screenshot`, `design_diff`). Never alter the Figma file.
-- Inspect the design using the role defined in [`agents/figma-inspector.md`](file:///d:/ai%20agent/figma-to-web/agents/figma-inspector.md).
-- Export 1x reference images to `docs/design/<screen>/reference/<screen>-<width>.png` (or `docs/design/reference/`).
-- Output the design specification to `docs/design/<screen>/spec.md` (or `docs/design/<screen>.md`).
+- Inspect the design using the role defined in [`agents/figma-inspector.md`](agents/figma-inspector.md).
+- Export 1x reference images to `docs/design/<screen>/reference/<screen>-<width>.png`.
+- Output the design specification to `docs/design/<screen>/spec.md`.
 
 ### Step 2: Build Reusable Foundation & Primitives First (Mandatory Before Screens)
 - **Strict Foundation Rule**: Never build individual sections or views with hardcoded values. Extract and implement the shared foundation at the top level first:
@@ -59,14 +59,14 @@ When tasked with building or updating a screen:
      - **No Bootstrap conflicts**: where a Bootstrap class is used, delete the custom CSS that duplicates or clashes with it (custom wrappers, grids, `.btn`, `.card`, margins or padding on elements already carrying a utility). Never name a custom class like a Bootstrap class; use a distinct prefix.
      - **Shared text classes**: if the same font size/style is used in more than one section, define one reusable class (e.g. `.type-h2`, `.type-body`) and reuse it everywhere; never repeat `font-size` per section. Same for any repeated spacing, container or card style.
   3. **Reusable Blade Components & Primitives**:
-     - Buttons (`<x-button>`, `.btn`, `.btn--primary`, `.btn--outline`, focus/active states), Badges/Pills (`<x-badge>`), Form Controls (inputs, selects), and Cards (`<x-card>`).
+     - Buttons (`<x-button>`, `.button`, `.button--primary`, `.button--outline`, focus/active states), Badges/Pills (`<x-badge>`), Form Controls (inputs, selects), and Cards (`<x-card>`).
   - Screen views must consume these reusable tokens and components rather than re-declaring them.
 
 ### Step 3: Implement Screen & Responsive Reflow
 - Implement the widest Figma frame first in `resources/views/screens/<name>.blade.php` and `resources/css/screens/<name>.css`.
 - Add routes in `routes/web.php` and controllers if data is required.
 - Write a design fixture/seeder reproducing the exact Figma frame data for faithful pixel diffing.
-- Add narrower layouts inside `@media (max-width: ...px)` queries. Integrate the [`responsive-design`](file:///d:/ai%20agent/figma-to-web/.agents/skills/responsive-design/SKILL.md) skill:
+- Add narrower layouts inside `@media (max-width: ...px)` queries. Integrate the [`responsive-design`](.agents/skills/responsive-design/SKILL.md) skill:
   - Use container queries (`@container`) for self-contained components.
   - Employ fluid typography and spacing where appropriate to avoid abrupt jumps between distant breakpoints.
   - Maintain 44x44px minimum mobile touch targets.
@@ -78,19 +78,19 @@ When tasked with building or updating a screen:
 - Document implementation details in `docs/screens/<screen>.md`.
 
 ### Step 5: Verify Fidelity & Sweep Responsiveness
-- Run headless Chrome checks via `scripts/figma-check.mjs`:
+- Run headless Chrome checks via the plugin's `scripts/figma-check.mjs`. `${CLAUDE_PLUGIN_ROOT}` is the plugin's folder; outside Claude Code, use the path of this repository:
   ```bash
   # Pixel diff comparison
-  node scripts/figma-check.mjs compare --url http://127.0.0.1:8000/<route> --width <width> --ref docs/design/reference/<screen>-<width>.png --out tmp/diff
+  node "${CLAUDE_PLUGIN_ROOT}/scripts/figma-check.mjs" compare --url http://127.0.0.1:8000/<route> --width <width> --ref docs/design/<screen>/reference/<screen>-<width>.png --out tmp/diff
 
   # Selector geometry and computed style measurement
-  node scripts/figma-check.mjs measure --url http://127.0.0.1:8000/<route> --width <width> --selectors "<selectors>"
+  node "${CLAUDE_PLUGIN_ROOT}/scripts/figma-check.mjs" measure --url http://127.0.0.1:8000/<route> --width <width> --selectors "<selectors>"
 
   # Viewport width sweep (Playwright, 1920px down to 320px)
-  node scripts/figma-check.mjs sweep --url http://127.0.0.1:8000/<route> --also <breakpoint-widths> --out tmp/sweep
+  node "${CLAUDE_PLUGIN_ROOT}/scripts/figma-check.mjs" sweep --url http://127.0.0.1:8000/<route> --also <breakpoint-widths> --out tmp/sweep
   ```
 - **Every component or screen you design or fix gets this sweep before it is called done**: Playwright (through `figma-check.mjs sweep`) from 1920px down to 320px, on a page that renders it. Fix what it reports and run it again until it is clean.
-- Follow the auditing criteria defined in [`agents/fidelity-verifier.md`](file:///d:/ai%20agent/figma-to-web/agents/fidelity-verifier.md) and [`agents/responsive-auditor.md`](file:///d:/ai%20agent/figma-to-web/agents/responsive-auditor.md).
+- Follow the auditing criteria defined in [`agents/fidelity-verifier.md`](agents/fidelity-verifier.md) and [`agents/responsive-auditor.md`](agents/responsive-auditor.md).
 
 ### Step 6: Save Baseline & Final Report
 - Call Figwright's `design_diff` to store the baseline node state.
@@ -101,17 +101,32 @@ When tasked with building or updating a screen:
 ## 3. Slash Commands Quick Reference
 
 Map user commands to the corresponding workflow:
-- `/figma-to-web:build-screen <figma-url>...` -> Implement screen end-to-end ([commands/build-screen.md](file:///d:/ai%20agent/figma-to-web/commands/build-screen.md))
-- `/figma-to-web:extract-tokens <figma-url>...` -> Extract tokens & shared components only ([commands/extract-tokens.md](file:///d:/ai%20agent/figma-to-web/commands/extract-tokens.md))
-- `/figma-to-web:verify-fidelity <screen>` -> Measure & diff rendered screen against Figma ([commands/verify-fidelity.md](file:///d:/ai%20agent/figma-to-web/commands/verify-fidelity.md))
-- `/figma-to-web:check-responsive <screen>` -> Sweep viewport widths 1920px down to 320px ([commands/check-responsive.md](file:///d:/ai%20agent/figma-to-web/commands/check-responsive.md))
+- `/figma-to-web:build-screen <figma-url>...` -> Implement screen end-to-end ([commands/build-screen.md](commands/build-screen.md))
+- `/figma-to-web:extract-tokens <figma-url>...` -> Extract tokens & shared components only ([commands/extract-tokens.md](commands/extract-tokens.md))
+- `/figma-to-web:verify-fidelity <screen>` -> Measure & diff rendered screen against Figma ([commands/verify-fidelity.md](commands/verify-fidelity.md))
+- `/figma-to-web:check-responsive <screen>` -> Sweep viewport widths 1920px down to 320px ([commands/check-responsive.md](commands/check-responsive.md))
 
 ---
 
 ## 4. Coding & Architecture Rules
 
 Always enforce the rules defined in `rules/`:
-- **General Project Conventions**: [`rules/figma-project.md`](file:///d:/ai%20agent/figma-to-web/rules/figma-project.md)
-- **Frontend & CSS Conventions**: [`rules/figma-frontend.md`](file:///d:/ai%20agent/figma-to-web/rules/figma-frontend.md)
-- **Laravel, Tests & Documentation**: [`rules/figma-laravel.md`](file:///d:/ai%20agent/figma-to-web/rules/figma-laravel.md)
+- **General Project Conventions**: [`rules/figma-project.md`](rules/figma-project.md)
+- **Frontend & CSS Conventions**: [`rules/figma-frontend.md`](rules/figma-frontend.md)
+- **Laravel, Tests & Documentation**: [`rules/figma-laravel.md`](rules/figma-laravel.md)
 
+
+---
+
+## 5. Hooks (Claude Code only)
+
+`hooks/hooks.json` enforces two rules. Antigravity does not run these, so follow both by hand there.
+- A Figwright tool that is not read-only asks the user first.
+- In a project with `docs/design/`, a change to `resources/views` or `resources/css` stops the agent once unless a clean 1920px to 320px sweep has run since.
+
+## 6. Working on this repository
+
+- Run `npm test` in `scripts/` before finishing. It checks links, paths, manifest versions and the hooks.
+- `AGENT.md` is a copy of `AGENTS.md`: change both. `CLAUDE.md` and `GEMINI.md` only import `AGENTS.md`.
+- Bump the version in all three manifests together.
+- When the Figwright pin changes, update the read-only tool list in `hooks/guard-figma.mjs`.

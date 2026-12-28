@@ -2,7 +2,10 @@
   "mcpServers": {
     "figwright": {
       "command": "node",
-      "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/figwright-mcp.mjs"]
+      "args": [
+        "-e",
+        "const p=require('node:path').resolve(process.env.CLAUDE_PLUGIN_ROOT||'.','scripts/figwright-mcp.mjs');import(require('node:url').pathToFileURL(p))"
+      ]
     }
   }
 }

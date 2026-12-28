@@ -9,6 +9,8 @@ Turn one screen's Figma frames into a Blade view, its CSS (using Tailwind CSS if
 
 ## Before you start
 
+- **Precedence.** The rules files and this skill win over the general CSS skills (`css`, `good-css`, `responsive-design`). In particular: desktop-first, and Figma's values over a skill's preferred units or color format.
+
 - **Conventions.** Read the three files in `${CLAUDE_PLUGIN_ROOT}/rules/` and `${CLAUDE_SKILL_DIR}/references/figma-to-css.md`. If the project's `.claude/rules/` does not already hold the three rule files, copy them there, so they keep applying to later edits made without this skill. A plugin cannot install rules by itself.
 - **Figwright.** The design is read through the Figwright MCP server that ships with this plugin, and through no other Figma server, even when one is connected. Figwright reads the file that is open in Figma with the Figwright plugin running, so call its `ping` first. If the server is missing or the plugin is not connected, stop and tell the user to open the file in Figma and run **Plugins → Development → Figwright**; the plugin's README has the one-time setup. Only read: Figwright can also edit the Figma file, and nothing in this workflow changes the design.
 - **The frames.** You need at least one frame, and you need to know which frame is which breakpoint. A frame is named by its URL (`node-id=12-34` in the URL is node `12:34`) or is the current selection in Figma. If neither was given, ask. Do not build from a description or a pasted screenshot.
@@ -71,7 +73,7 @@ Extract all Figma variables and styles into a single source of truth:
 
 ### B. Base Styles (`resources/css/base.css`)
 - **Page container (strict)**: Always use Bootstrap's `.container` for page content width, in every project and on every screen, whatever styling system is otherwise used. Each section's content sits inside one `.container` (a full-bleed background goes on the outer section element, with the `.container` inside it); never write a custom wrapper or a hand-rolled `max-width; margin: 0 auto` for this. If Bootstrap is not installed, install it and load its CSS before the project CSS. Bootstrap's default container widths do not match Figma, so override the container in one place (e.g. `.container { max-width: <Figma content width + side gutter>; --bs-gutter-x: <2 x Figma side padding>; }`) in a stylesheet loaded after Bootstrap, taking the numbers from the Figma frame, and confirm with `figma-check.mjs measure` that the content edge matches at every frame width. Bootstrap sets `max-width` per breakpoint, so the override has to win at each of them.
-- **No custom CSS that conflicts with Bootstrap**: When a Bootstrap class is used for something (`.container`, `.row`, `.col-*`, `.d-flex`, `.btn`, spacing or text utilities), delete every custom CSS rule that does the same job or could clash with it: a custom wrapper with `max-width` and `margin: 0 auto`, a hand-written grid or flex row, a duplicate `.btn` or `.card`, and any rule that re-sets `display`, `padding`, `margin`, `width` or `gap` on an element that already carries the Bootstrap class. One concern has one source: Bootstrap's class or the custom class, never both. Never define a custom class with a Bootstrap class name (`.container`, `.row`, `.col`, `.btn`, `.card`, `.badge`, `.type-body`, `.d-*`, `.m-*`, `.p-*`) except the single deliberate token override of that class described above; name custom classes with a distinct prefix or name instead (e.g. `.type-body`, `.ui-button`). Before finishing a screen, search the CSS for rules that target a Bootstrap class name or style an element that also has a Bootstrap utility, and remove or merge them. After removing, re-run `measure` and the sweep, because Bootstrap's own values now apply.
+- **No custom CSS that conflicts with Bootstrap**: When a Bootstrap class is used for something (`.container`, `.row`, `.col-*`, `.d-flex`, `.btn`, spacing or text utilities), delete every custom CSS rule that does the same job or could clash with it: a custom wrapper with `max-width` and `margin: 0 auto`, a hand-written grid or flex row, a duplicate `.btn` or `.card`, and any rule that re-sets `display`, `padding`, `margin`, `width` or `gap` on an element that already carries the Bootstrap class. One concern has one source: Bootstrap's class or the custom class, never both. Never define a custom class with a Bootstrap class name (`.container`, `.row`, `.col`, `.btn`, `.card`, `.badge`, `.d-*`, `.m-*`, `.p-*`) except the single deliberate token override of that class described above; name custom classes with a distinct prefix or name instead (e.g. `.type-body`, `.ui-button`). Before finishing a screen, search the CSS for rules that target a Bootstrap class name or style an element that also has a Bootstrap utility, and remove or merge them. After removing, re-run `measure` and the sweep, because Bootstrap's own values now apply.
 - **Shared text style classes**: One text style, one class: when the same font size, weight, line height and letter spacing appear in more than one section, define it once as a shared typography class (`.type-h1`, `.type-body`, `.type-caption`, named after the Figma text style) in `base.css` or `typography.css`, and reuse it in every section. Never re-declare `font-size` in each section's stylesheet. Section CSS only adds what is different (color, margin, alignment). The same applies to any repeated value set: spacing wrappers, container widths, section padding, and card or button styles become one class or component, not copies.
 - Global `box-sizing: border-box` reset.
 - Body defaults: background color, default typography, `-webkit-font-smoothing: antialiased`, and `-moz-osx-font-smoothing: grayscale`.
@@ -79,7 +81,7 @@ Extract all Figma variables and styles into a single source of truth:
 
 ### C. Reusable UI Primitives (Blade Components)
 Before writing any screen view, build the reusable Blade components and component stylesheets for elements that appear across multiple sections:
-- **Buttons** (`<x-button variant="primary|secondary|outline" size="sm|md|lg">`): Shared `.btn` styles, modifier classes, hover/active/focus-visible states.
+- **Buttons** (`<x-button variant="primary|secondary|outline" size="sm|md|lg">`): Shared `.button` styles, modifier classes, hover/active/focus-visible states.
 - **Badges / Chips / Pills** (`<x-badge variant="...">`).
 - **Form Controls** (Inputs, textareas, selects, checkboxes with consistent focus and validation states).
 - **Cards & Shells** (`<x-card>` containers with standard padding, border, and shadow).
@@ -97,7 +99,7 @@ Check as you go. After each major section, run the script's `compare` against th
 
 ## 4. Make it responsive
 
-For each narrower frame, add a `max-width` block that changes only what differs from the wider layout. Integrate the **`responsive-design`** skill (`~/.agents/skills/responsive-design/SKILL.md`) for intermediate widths and component adaptation:
+For each narrower frame, add a `max-width` block that changes only what differs from the wider layout. Integrate the **`responsive-design`** skill (`figma-to-web:responsive-design`) for intermediate widths and component adaptation:
 
 - **Figma breakpoint mappings**: Anchor layout switches at widths dictated by the Figma frames.
 - **Fluid & Adaptive principles** (from `responsive-design` skill):
@@ -119,13 +121,13 @@ Write the feature test, the Dusk responsive test, `docs/screens/<screen>.md`, an
 
 ## 6. Verify (Pixel-Perfect Validation Loop)
 
-Run the tests, then execute the iterative visual validation loop leveraging the **`pixel-perfect-ui`** skill (`.agents/skills/pixel-perfect-ui/SKILL.md`) and the verification script:
+Run the tests, then execute the iterative visual validation loop leveraging the **`pixel-perfect-ui`** skill (`figma-to-web:pixel-perfect-ui`) and the verification script:
 
 1. **Start verification agents in parallel**:
    - `figma-to-web:fidelity-verifier`: Measures running DOM geometry, font families, computed styles, and compares pixels against Figma 1x exports.
    - `figma-to-web:responsive-auditor`: Sweeps widths from 1920px down to 320px with Playwright, checking for overflow, clipping, or collision.
 2. **Iterative Visual Verification Loop (from `pixel-perfect-ui`)**:
-   - Execute headless Chrome check: `node scripts/figma-check.mjs compare` and `measure`.
+   - Execute headless Chrome check: `node "${CLAUDE_PLUGIN_ROOT}/scripts/figma-check.mjs" compare` and `measure`.
    - If deviations exist (geometry > 1px, wrong colors, font fallbacks, solid diff regions):
      - Identify offending CSS properties in the component/screen stylesheet.
      - Adjust styles (paddings, line-height ratios, flex alignments, margins).
