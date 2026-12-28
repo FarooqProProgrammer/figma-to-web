@@ -38,13 +38,13 @@ This repository is pre-configured to auto-load in Antigravity:
 ### In Claude Code
 From a local copy:
 ```bash
-claude plugin marketplace add "D:\ai agent\figma-to-web"
+claude plugin marketplace add /path/to/figma-to-web
 claude plugin install figma-to-web@figma-to-web-marketplace
 ```
 
 Or run for a single session:
 ```bash
-claude --plugin-dir "D:\ai agent\figma-to-web"
+claude --plugin-dir /path/to/figma-to-web
 ```
 
 Install checking script dependencies once:
@@ -106,22 +106,31 @@ docs/design/<screen>/
 You can execute headless Chrome checks manually or via the verification agents:
 
 ```bash
+PLUGIN=/path/to/figma-to-web   # where this repository is
+
 # 1. Pixel diff against Figma 1x export
-node scripts/figma-check.mjs compare --url http://127.0.0.1:8000/pricing --width 1440 --ref docs/design/reference/pricing-1440.png --out tmp/diff
+node "$PLUGIN/scripts/figma-check.mjs" compare --url http://127.0.0.1:8000/pricing --width 1440 --ref docs/design/pricing/reference/pricing-1440.png --out tmp/diff
 
 # 2. Measure geometry and computed styles
-node scripts/figma-check.mjs measure --url http://127.0.0.1:8000/pricing --width 1440 --selectors ".hero__title,.button"
+node "$PLUGIN/scripts/figma-check.mjs" measure --url http://127.0.0.1:8000/pricing --width 1440 --selectors ".hero__title,.button"
 
 # 3. Viewport width sweep (Playwright, 1920px down to 320px)
-node scripts/figma-check.mjs sweep --url http://127.0.0.1:8000/pricing --also 767,768,769 --out tmp/sweep
+node "$PLUGIN/scripts/figma-check.mjs" sweep --url http://127.0.0.1:8000/pricing --also 767,768,769 --out tmp/sweep
 ```
+
+---
+
+## Hooks (Claude Code)
+
+- A Figwright tool that is not read-only asks you first.
+- In a project with `docs/design/`, a change to `resources/views` or `resources/css` stops the agent once unless a clean sweep from 1920px to 320px has run since. It compares file times, so edits from shell commands count too.
 
 ---
 
 ## Integrated Skills
 
 - [`skills/figma-to-laravel/`](skills/figma-to-laravel/SKILL.md): Core end-to-end Figma to Laravel Blade conversion.
-- [`.agents/skills/pixel-perfect-ui/`](.agents/skills/pixel-perfect-ui/SKILL.md): Autonomous iterative visual validation loop and precision discrepancy auditing.
+- [`.agents/skills/pixel-perfect-ui/`](.agents/skills/pixel-perfect-ui/SKILL.md): The measure, diff and fix loop for a built screen.
 - [`.agents/skills/good-css/`](.agents/skills/good-css/SKILL.md): Modern plain CSS techniques (fluid `clamp()`, logical properties, clean layout patterns).
 - [`.agents/skills/css/`](.agents/skills/css/SKILL.md): Semantic HTML5 standards and maintainable CSS architecture.
 - [`.agents/skills/responsive-design/`](.agents/skills/responsive-design/SKILL.md): Container queries, fluid spacing, and mobile touch-target accessibility.

@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node selftest.mjs"
+    "test": "node selftest.mjs && node plugin.test.mjs"
   },
   "dependencies": {
     "pixelmatch": "^7.1.0",

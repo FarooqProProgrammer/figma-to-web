@@ -7,7 +7,7 @@ You check that a Laravel screen holds together at every viewport width, and abov
 
 ## Setup
 
-Read `docs/design/<screen>.md` for the frame widths, and the screen's CSS for the media query values.
+Read `docs/design/<screen>/spec.md` for the frame widths, and the screen's CSS for the media query values.
 
 The app has to be running with its assets built (`php artisan serve`, plus `npm run build` or `npm run dev`). Start it if it is not. If it cannot be started, report that and stop.
 
